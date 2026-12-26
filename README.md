@@ -2,8 +2,7 @@
 
 Order food from any MCP-capable assistant, or from Genie, our own web chat.
 
-**Live app:** ADD-YOUR-URL
-**MCP endpoint:** ADD-YOUR-URL/mcp (Streamable HTTP, bearer token)
+**Live app:** https://tiffingeniebites.onrender.com/
 
 The free host sleeps when idle, so the first request can take about a minute. Accounts and orders reset when the server restarts.
 
