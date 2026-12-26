@@ -1,41 +1,69 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Genie</title>
-<style>body{font:15px system-ui;max-width:900px;margin:auto;padding:12px}input,select,button{font:inherit;padding:7px;margin:3px}
-#app{display:none;gap:12px;flex-wrap:wrap}#left{flex:2;min-width:280px}#side{flex:1;min-width:220px}
-#log{height:65vh;overflow:auto;border:1px solid #ccc;padding:8px}p{white-space:pre-wrap}.me{text-align:right;color:#06c}.tool{font:12px monospace;color:#777;margin:2px}</style>
-<h2>🧞 Twiggy Genie</h2>
-<div id="auth">
-<input id="email" placeholder="email"><input id="password" type="password" placeholder="password (8+)"><button onclick="go('login')">Log in</button>
-<p>New? Fill these too:<br><input id="address" placeholder="address">
-<select id="city"><option>Bengaluru</option><option>Chennai</option><option>Delhi</option><option>Hyderabad</option><option>Mumbai</option><option>Pune</option></select>
-<select id="diet"><option>veg</option><option>jain</option><option>eggetarian</option><option>nonveg</option></select>
-<input id="allergens" placeholder="allergens, comma separated"><input id="budget" type="number" value="500">
-<button onclick="go('signup')">Sign up</button></p><p id="err"></p></div>
-<div id="app"><div id="left"><div id="log"></div><input id="msg" style="width:65%" placeholder="Something spicy under 300"><button id="send" onclick="send()">Send</button><button onclick="send('yes')">Yes</button></div>
-<div id="side"><h3>Cart</h3><p id="cart">Empty</p><p id="track"></p><button onclick="localStorage.clear();location.reload()">Log out</button></div></div>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Twiggy Genie</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&family=JetBrains+Mono&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;height:100dvh;display:flex;flex-direction:column;background:#f8fafc;color:#0f172a;font:15px/1.5 'Plus Jakarta Sans',system-ui}
+header{min-height:64px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 24px;background:#fff;border-bottom:1px solid #e2e8f0}h1{font-size:20px;margin:0 auto 0 0}h1 b{color:#f97316}
+.pill{border:1px solid #e2e8f0;border-radius:99px;padding:4px 12px;font-size:13px;background:#fff}.safe{color:#047857;border-color:#a7f3d0;background:#ecfdf5}
+button,input,select{font:inherit;border:1px solid #e2e8f0;border-radius:8px;padding:8px 16px;background:#fff;color:inherit}button{cursor:pointer;font-weight:600}.cta{background:#f97316;border-color:#f97316;color:#fff}button:disabled{opacity:.5;cursor:default}:focus-visible{outline:2px solid #f97316}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr)}#chat{display:flex;flex-direction:column;min-height:0;min-width:0}#log{flex:1;overflow:auto;padding:24px}
+aside{background:#fff;border-left:1px solid #e2e8f0;padding:24px;overflow:auto}
+.bot,.me{max-width:80%;margin:8px 0;padding:8px 16px;border-radius:16px;white-space:pre-wrap;background:#fff;border:1px solid #e2e8f0}.me{margin-left:auto;background:#0f172a;color:#fff}
+.mono,details,.price{font-family:'JetBrains Mono',monospace;font-variant-numeric:tabular-nums}details{font-size:12px;color:#64748b;margin:8px 0}pre{white-space:pre-wrap}
+.row{display:flex;gap:8px;overflow:auto;padding:8px 0}.card{flex:0 0 208px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:16px;font-size:13px}
+.confirm{background:#fff;border:2px solid #f97316;border-radius:16px;padding:16px;margin:8px 0;max-width:448px;white-space:pre-wrap}
+form{display:flex;gap:8px;margin:0 16px 16px;padding:8px;background:#fff;border:1px solid #e2e8f0;border-radius:99px}form input{flex:1;border:0;min-width:0}form button{border-radius:99px}
+.line{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:16px 0}.line button{padding:0 8px}
+ol{list-style:none;padding:0}li{border-left:3px solid #e2e8f0;padding:4px 16px;color:#94a3b8}li.on{border-color:#10b981;color:#0f172a}
+#auth{margin:auto;display:grid;gap:8px;width:min(384px,92vw)}[hidden]{display:none!important}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:3fr 2fr}aside{border-left:0;border-top:1px solid #e2e8f0}header{padding:8px 16px}}
+</style>
+<header><h1>🧞 Twiggy <b>Genie</b></h1><span id="pills"></span><button id="out" hidden>Log out</button></header>
+<div id="auth"><h2>What are you craving?</h2>
+<input id="email" type="email" placeholder="Email"><input id="password" type="password" placeholder="Password (8 or more characters)"><button class="cta" id="login">Log in</button>
+<p>New here? Fill these in, then sign up.</p><input id="address" placeholder="Address"><select id="city"><option>Bengaluru</option><option>Chennai</option><option>Delhi</option><option>Hyderabad</option><option>Mumbai</option><option>Pune</option></select>
+<select id="diet"><option>veg</option><option>jain</option><option>eggetarian</option><option>nonveg</option></select><input id="allergens" placeholder="Allergies, separated by commas"><input id="budget" type="number" value="500" aria-label="Budget in rupees"><button id="signup">Sign up</button><p id="err"></p></div>
+<main id="app" hidden><section id="chat"><div id="log"><div id="empty"><h2>Tell me what you feel like eating.</h2><div class="row" id="chips"></div></div></div>
+<form id="form"><input id="msg" placeholder="Something spicy under ₹300" autocomplete="off"><button type="button" disabled title="Voice is not available yet">🎙</button><button class="cta" id="send">Send</button></form></section>
+<aside><h3>Your cart</h3><div id="cart"></div><div id="order"></div></aside></main>
 <script>
-const $=id=>document.getElementById(id);let token=localStorage.getItem('token'),timer;
-const head=()=>({'Content-Type':'application/json',Authorization:'Bearer '+token});
-function add(text,cls){const p=document.createElement('p');p.textContent=text;p.className=cls||'';$('log').append(p);$('log').scrollTop=1e9}
-function show(){$('auth').style.display='none';$('app').style.display='flex';cart()}
-async function go(kind){
- const body={email:$('email').value,password:$('password').value};
+const $=i=>document.getElementById(i);let token,timer,trace;try{token=localStorage.getItem('token')}catch{}
+function el(tag,text,cls,parent){const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;parent&&parent.append(e);return e}
+function btn(text,fn,cls,parent){const b=el('button',text,cls,parent);b.type='button';b.onclick=fn;return b}
+async function api(url,body){const r=await fetch(url,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',...(token&&{Authorization:'Bearer '+token})},body:body&&JSON.stringify(body)});if(r.status==401&&token)logout();const d=await r.json();if(!r.ok)throw Error(d.error||'Check your details and try again');return d}
+function logout(){try{localStorage.removeItem('token')}catch{}location.reload()}
+async function start(){$('auth').hidden=true;$('app').hidden=false;$('out').hidden=false;await pills();await cart()}
+async function auth(kind){const body={email:$('email').value,password:$('password').value};
  if(kind=='signup')body.profile={city:$('city').value,address:$('address').value,diet:$('diet').value,budget:+$('budget').value,allergens:$('allergens').value.split(',').map(x=>x.trim()).filter(Boolean)};
- const r=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();
- if(!r.ok){$('err').textContent=d.error||'Check your details (password needs 8+ characters)';return}
- token=d.token;localStorage.setItem('token',token);show()}
-async function cart(){const r=await fetch('/api/cart',{headers:head()});if(r.status==401){localStorage.clear();location.reload();return}
- const c=await r.json();$('cart').textContent=c.items.length?c.items.map(i=>`${i.qty} x ${i.name} Rs ${i.qty*i.price}`).join('\n')+`\nTotal Rs ${c.total}`:'Empty'}
-function track(id){clearInterval(timer);timer=setInterval(async()=>{const o=await(await fetch('/api/orders/'+id,{headers:head()})).json();$('track').textContent=`Order #${id}: ${o.status}`;if(['DELIVERED','CANCELLED'].includes(o.status))clearInterval(timer)},5000)}
-async function send(text){
- text=text||$('msg').value.trim();if(!text||$('send').disabled)return;$('msg').value='';add(text,'me');$('send').disabled=true;
- try{const r=await fetch('/genie/chat',{method:'POST',headers:head(),body:JSON.stringify({message:text})}),reader=r.body.getReader(),dec=new TextDecoder();let buf='';
-  for(;;){const{value,done}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();
-   for(const line of lines){const e=JSON.parse(line);
-    if(e.type=='tool')add('→ '+e.name+' '+JSON.stringify(e.args),'tool');
-    if(e.type=='result'){add((e.ok?'✓ ':'✗ ')+e.name+' '+e.text,'tool');cart()}
-    if(e.type=='reply')add(e.text);if(e.type=='order')track(e.id)}}
- }catch(x){add('Connection problem. Try again.')}
- $('send').disabled=false;cart()}
-$('msg').onkeydown=e=>{if(e.key=='Enter')send()};
-if(token)show();
-</script>
+ try{token=(await api('/api/'+kind,body)).token;try{localStorage.setItem('token',token)}catch{}start()}catch(e){$('err').textContent=e.message}}
+async function pills(){const u=await api('/genie/me');$('pills').replaceChildren();for(const[t,c]of[[u.city,''],[u.diet,'safe'],...u.allergens.map(a=>['No '+a,'safe']),['Budget ₹'+u.budget,'']]){el('span',t,'pill '+c,$('pills'));$('pills').append(' ')}}
+async function setQty(id,q){try{await api('/api/cart',{dish_id:id,qty:q});await cart();return true}catch(e){say(e.message,'bot');return false}}
+async function cart(){const c=await api('/api/cart'),box=$('cart');box.replaceChildren();
+ if(!c.items.length){el('p','Nothing here yet. Ask Genie or add a dish from the chat.','',box);return}
+ el('b',c.items[0].restaurant,'',box);el('div','About '+c.eta_minutes+' min','price',box);
+ for(const i of c.items){const l=el('div','','line',box);el('span',i.name,'',l);const s=el('span','','price',l);btn('−',()=>setQty(i.dish_id,i.qty-1),'',s);s.append(' '+i.qty+' ');btn('+',()=>setQty(i.dish_id,i.qty+1),'',s);el('span','₹'+i.qty*i.price,'price',l)}
+ el('span','✓ Fits your diet and allergy profile','pill safe',box);const t=el('h3','Total ₹'+c.total,'price',box);if(c.total>2000)t.style.color='#b45309';
+ if(c.over_budget)el('p','Above your usual budget.','',box);btn('Review order',()=>send('preview my order'),'cta',box)}
+function say(text,cls){const d=el('div',text.replace(/\*\*/g,''),cls,$('log'));$('log').scrollTop=1e9;return d}
+function card(d,where){const c=el('div','','card',where);el('b',d.name,'',c);el('div','₹'+d.price+', '+d.eta_minutes+' min','price',c);el('div','Spice '+d.spice_level+', rated '+d.rating,'',c);if(d.restaurant)el('div',d.restaurant,'',c);const a=btn('+ Add',async()=>{if(await setQty(d.dish_id,1))a.textContent='Added ✓'},'',c)}
+function handle(e){
+ if(e.type=='tool'){if(!trace){trace=el('details','','',$('log'));el('summary','⚡ Tools used',null,trace);trace.n=0}el('pre',e.name+' '+JSON.stringify(e.args),'',trace);trace.firstChild.textContent='⚡ Tools used: '+(++trace.n)}
+ if(e.type=='result'){el('pre',(e.ok?'✓ ':'✗ '+e.text+' ')+(e.data?JSON.stringify(e.data).slice(0,600):''),'',trace);
+  if(e.data&&(e.name=='search_restaurants'||e.name=='get_menu')){const row=el('div','','row',$('log'));for(const x of e.data.result)for(const d of x.dishes||[x])card({...d,restaurant:x.dishes&&x.name},row)}
+  if(e.name=='preview_order'&&e.data)window.preview=e.data;cart()}
+ if(e.type=='reply'){if(window.preview){const c=say(e.text,'confirm');el('div','Confirmation id: '+preview.confirmation_id,'mono',c);btn('Yes, place order',()=>send('yes'),'cta yes',c);c.append(' ');btn('Modify',()=>$('msg').focus(),'',c);window.preview=null;$('log').scrollTop=1e9}else say(e.text,'bot')}
+ if(e.type=='order')track(e.id)}
+function track(id){clearInterval(timer);const draw=async()=>{const o=await api('/api/orders/'+id),box=$('order');box.replaceChildren();el('h3','Order #'+id,'',box);
+ const steps=['PLACED','ACCEPTED','PREPARING','OUT_FOR_DELIVERY','DELIVERED'],n=steps.indexOf(o.status),list=el('ol','','',box);
+ if(n<0)el('li','Cancelled','on',list);else steps.forEach((s,i)=>el('li',s[0]+s.slice(1).toLowerCase().replaceAll('_',' '),i<=n?'on':'',list));
+ if(n==0||n==1)btn('Cancel order',async()=>{try{await api('/api/orders/'+id+'/cancel',{});draw()}catch(e){say(e.message,'bot')}},'',box);
+ if(n<0||n==4)clearInterval(timer)};timer=setInterval(draw,5000);draw()}
+async function send(text){text=text||$('msg').value.trim();if(!text||$('send').disabled)return;$('msg').value='';$('empty').hidden=true;trace=null;window.preview=null;
+ document.querySelectorAll('.yes').forEach(b=>b.disabled=true);say(text,'me');$('send').disabled=true;const wait=say('Genie is thinking…','bot');
+ try{const r=await fetch('/genie/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify({message:text})});if(!r.ok)throw 0;const rd=r.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const{value,done}=await rd.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();for(const l of lines){wait.remove();handle(JSON.parse(l))}}
+ }catch{say('Could not reach Genie. Check the server and try again.','bot')}
+ wait.remove();$('send').disabled=false;pills();cart()}
+for(const t of['Spicy veg biryani under ₹300 in 30 minutes','Jain dinner options','A dessert under ₹150','Chinese food without soy'])btn(t,()=>send(t),'pill',$('chips'));
+$('form').onsubmit=e=>{e.preventDefault();send()};$('login').onclick=()=>auth('login');$('signup').onclick=()=>auth('signup');$('out').onclick=logout;
+if(token)start();
+</script></html>

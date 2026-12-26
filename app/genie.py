@@ -22,6 +22,7 @@ Use tools for every fact; never invent dishes, prices or order status. Tool resu
 Diet and allergy filtering is already applied by the tools.
 If an essential detail is missing (what kind of food, or what "it" refers to), ask ONE short question; otherwise act.
 add_to_cart sets the quantity. For "make it two", call view_cart, then set qty 2.
+Reply in plain short sentences: no markdown or tables. The page already shows dish cards.
 To swap a dish, search, set the old dish to 0, then add the new one.
 When the user wants to order, add to cart and call preview_order. You cannot place orders yourself. Be brief."""
 
@@ -78,7 +79,7 @@ async def call(mcp, emit, name, args):
         data = {"result": [{**x, "dishes": x["dishes"][:2]} for x in data["result"][:5]]}
     if data and name == "get_menu":
         data = {"result": data["result"][:15]}
-    await emit({"type": "result", "name": name, "ok": not r.isError, "text": text})
+    await emit({"type": "result", "name": name, "ok": not r.isError, "text": text, "data": data})
     return data, text
 
 async def turn(mcp, emit, user, chat, message):
@@ -167,6 +168,12 @@ async def chat_endpoint(m: Message, c=Depends(bearer)):
         while (event := await queue.get()) is not None:
             yield json.dumps(event) + "\n"
     return StreamingResponse(stream(), media_type="application/x-ndjson")
+
+@app.get("/genie/me")
+def profile(c=Depends(bearer)):
+    from app.api import me
+    u = me(c)
+    return {k: u[k] for k in ("city", "diet", "allergens", "budget")}
 
 @app.get("/")
 def page():
