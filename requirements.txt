@@ -2,3 +2,4 @@ fastapi
 uvicorn
 httpx
 pytest
+mcp>=1.27,<2
