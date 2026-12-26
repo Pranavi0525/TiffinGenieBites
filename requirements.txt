@@ -3,3 +3,5 @@ uvicorn
 httpx
 pytest
 mcp>=1.27,<2
+openai
+python-dotenv

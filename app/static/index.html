@@ -1,0 +1,41 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Genie</title>
+<style>body{font:15px system-ui;max-width:900px;margin:auto;padding:12px}input,select,button{font:inherit;padding:7px;margin:3px}
+#app{display:none;gap:12px;flex-wrap:wrap}#left{flex:2;min-width:280px}#side{flex:1;min-width:220px}
+#log{height:65vh;overflow:auto;border:1px solid #ccc;padding:8px}p{white-space:pre-wrap}.me{text-align:right;color:#06c}.tool{font:12px monospace;color:#777;margin:2px}</style>
+<h2>🧞 Twiggy Genie</h2>
+<div id="auth">
+<input id="email" placeholder="email"><input id="password" type="password" placeholder="password (8+)"><button onclick="go('login')">Log in</button>
+<p>New? Fill these too:<br><input id="address" placeholder="address">
+<select id="city"><option>Bengaluru</option><option>Chennai</option><option>Delhi</option><option>Hyderabad</option><option>Mumbai</option><option>Pune</option></select>
+<select id="diet"><option>veg</option><option>jain</option><option>eggetarian</option><option>nonveg</option></select>
+<input id="allergens" placeholder="allergens, comma separated"><input id="budget" type="number" value="500">
+<button onclick="go('signup')">Sign up</button></p><p id="err"></p></div>
+<div id="app"><div id="left"><div id="log"></div><input id="msg" style="width:65%" placeholder="Something spicy under 300"><button id="send" onclick="send()">Send</button><button onclick="send('yes')">Yes</button></div>
+<div id="side"><h3>Cart</h3><p id="cart">Empty</p><p id="track"></p><button onclick="localStorage.clear();location.reload()">Log out</button></div></div>
+<script>
+const $=id=>document.getElementById(id);let token=localStorage.getItem('token'),timer;
+const head=()=>({'Content-Type':'application/json',Authorization:'Bearer '+token});
+function add(text,cls){const p=document.createElement('p');p.textContent=text;p.className=cls||'';$('log').append(p);$('log').scrollTop=1e9}
+function show(){$('auth').style.display='none';$('app').style.display='flex';cart()}
+async function go(kind){
+ const body={email:$('email').value,password:$('password').value};
+ if(kind=='signup')body.profile={city:$('city').value,address:$('address').value,diet:$('diet').value,budget:+$('budget').value,allergens:$('allergens').value.split(',').map(x=>x.trim()).filter(Boolean)};
+ const r=await fetch('/api/'+kind,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),d=await r.json();
+ if(!r.ok){$('err').textContent=d.error||'Check your details (password needs 8+ characters)';return}
+ token=d.token;localStorage.setItem('token',token);show()}
+async function cart(){const r=await fetch('/api/cart',{headers:head()});if(r.status==401){localStorage.clear();location.reload();return}
+ const c=await r.json();$('cart').textContent=c.items.length?c.items.map(i=>`${i.qty} x ${i.name} Rs ${i.qty*i.price}`).join('\n')+`\nTotal Rs ${c.total}`:'Empty'}
+function track(id){clearInterval(timer);timer=setInterval(async()=>{const o=await(await fetch('/api/orders/'+id,{headers:head()})).json();$('track').textContent=`Order #${id}: ${o.status}`;if(['DELIVERED','CANCELLED'].includes(o.status))clearInterval(timer)},5000)}
+async function send(text){
+ text=text||$('msg').value.trim();if(!text||$('send').disabled)return;$('msg').value='';add(text,'me');$('send').disabled=true;
+ try{const r=await fetch('/genie/chat',{method:'POST',headers:head(),body:JSON.stringify({message:text})}),reader=r.body.getReader(),dec=new TextDecoder();let buf='';
+  for(;;){const{value,done}=await reader.read();if(done)break;buf+=dec.decode(value,{stream:true});const lines=buf.split('\n');buf=lines.pop();
+   for(const line of lines){const e=JSON.parse(line);
+    if(e.type=='tool')add('→ '+e.name+' '+JSON.stringify(e.args),'tool');
+    if(e.type=='result'){add((e.ok?'✓ ':'✗ ')+e.name+' '+e.text,'tool');cart()}
+    if(e.type=='reply')add(e.text);if(e.type=='order')track(e.id)}}
+ }catch(x){add('Connection problem. Try again.')}
+ $('send').disabled=false;cart()}
+$('msg').onkeydown=e=>{if(e.key=='Enter')send()};
+if(token)show();
+</script>
